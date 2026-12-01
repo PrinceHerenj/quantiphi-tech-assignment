@@ -3,7 +3,8 @@ import { Loader2, Newspaper, AlertCircle } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import CategoryBar from './components/CategoryBar.jsx';
 import ArticleCard from './components/ArticleCard.jsx';
-import { fetchArticles, getUserState, toggleBookmark } from './api/client.js';
+import ReadingModal from './components/ReadingModal.jsx';
+import { fetchArticles, getUserState, toggleBookmark, addHistory } from './api/client.js';
 
 const PAGE_SIZE = 8;
 const USER_ID = 'default-user';
@@ -34,6 +35,7 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [userState, setUserState] = useState({ bookmarks: [], history: [] });
+  const [selectedArticle, setSelectedArticle] = useState(null);
 
   const requestId = useRef(0);
   const sentinelRef = useRef(null);
@@ -112,6 +114,18 @@ export default function App() {
     [category, loadPage]
   );
 
+  const handleAddHistory = useCallback(
+    async (article) => {
+      try {
+        const result = await addHistory(article, USER_ID);
+        setUserState((prev) => ({ ...prev, history: result.history }));
+      } catch (err) {
+        setError(err.message || 'Could not add to history.');
+      }
+    },
+    []
+  );
+
   const loadMore = useCallback(() => {
     if (!hasMore || loading || loadingMore) return;
     loadPage(page + 1, { append: true });
@@ -132,6 +146,7 @@ export default function App() {
   }, [loadMore]);
 
   const bookmarkedIds = new Set(userState.bookmarks.map((b) => b.articleId));
+  const historyIds = new Set(userState.history.map((h) => h.articleId));
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -195,6 +210,7 @@ export default function App() {
                   article={article}
                   isBookmarked={bookmarkedIds.has(article.id)}
                   onToggleBookmark={handleToggleBookmark}
+                  onOpen={setSelectedArticle}
                   showReason={category === 'For You'}
                 />
               ))}
@@ -213,6 +229,17 @@ export default function App() {
           </>
         )}
       </main>
+
+      {selectedArticle && (
+        <ReadingModal
+          article={selectedArticle}
+          onClose={() => setSelectedArticle(null)}
+          isBookmarked={bookmarkedIds.has(selectedArticle.id)}
+          isInHistory={historyIds.has(selectedArticle.id)}
+          onToggleBookmark={handleToggleBookmark}
+          onAddHistory={handleAddHistory}
+        />
+      )}
     </div>
   );
 }

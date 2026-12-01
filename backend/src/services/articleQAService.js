@@ -67,6 +67,43 @@ export function answerQuestion(article, question) {
     return { sentence, index, score, overlap: qTokens.filter((t) => sTokens.has(t)).length };
   });
 
+  // Meta questions ("key takeaways", "what happened", "why does this matter")
+  // ask for the gist rather than a factual slot — answer with the two most
+  // informative grounded sentences instead of a weak token match.
+  const isMetaQuestion =
+    /\b(takeaway|takeaways|summary|summarise|summarize|overview|main (idea|point|points)|gist|about|matter|important|what happened)\b/i.test(
+      question
+    );
+
+  if (isMetaQuestion) {
+    const informative = sentences
+      .map((sentence, index) => ({
+        sentence,
+        index,
+        base:
+          (/\d/.test(sentence) ? 2 : 0) +
+          Math.min(sentence.split(/\s+/).length / 30, 1) +
+          (index === 0 ? 0.5 : 0) +
+          (/\b(announced|said|reported|will|plans|expects|faces|warned|agreed|introduced|launched|signed|won|paid|record|because|due to)\b/i.test(
+            sentence
+          )
+            ? 1
+            : 0),
+      }))
+      .sort((a, b) => b.base - a.base);
+
+    const chosen = informative
+      .slice(0, 2)
+      .sort((a, b) => a.index - b.index)
+      .map((c) => c.sentence);
+
+    return {
+      answer: `Key takeaways from the article: ${chosen.join(' ')}`,
+      confidence: 'High',
+      supportingQuote: chosen[0],
+    };
+  }
+
   ranked.sort((a, b) => b.score - a.score);
   const best = ranked[0];
   const overlapRatio = qTokens.length ? best.overlap / qTokens.length : 0;

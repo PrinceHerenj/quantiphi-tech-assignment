@@ -9,7 +9,7 @@ persistence happen on the backend**.
 
 ---
 
-## ⚡ Reviewer Quick Start — read this first (port behavior)
+##  Reviewer Quick Start — read this first (port behavior)
 
 **The backend adapts its port automatically; the frontend does not discover it.**
 

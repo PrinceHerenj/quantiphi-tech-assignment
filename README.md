@@ -9,6 +9,54 @@ persistence happen on the backend**.
 
 ---
 
+## ⚡ Reviewer Quick Start — read this first (port behavior)
+
+**The backend adapts its port automatically; the frontend does not discover it.**
+
+The backend prefers `PORT` from `.env` (default **5000**). If that port is occupied —
+most commonly on **macOS, where AirPlay Receiver permanently listens on 5000** — it
+automatically increments (`5001`, `5002`, …) and keeps starting. Watch its log:
+
+```text
+[server] port 5000 in use, trying 5001
+[server] listening on http://localhost:5001
+```
+
+The Vite proxy defaults to `http://localhost:5000` and is **not** port-discovering, so:
+
+1. **Start the backend** and note its `listening on http://localhost:<port>` line:
+   ```bash
+   cd backend && npm install && npm run dev
+   ```
+2. **Start the frontend**:
+   - If the backend reported **5000**, no proxy override is needed:
+     ```bash
+     cd frontend && npm install && npm run dev
+     ```
+   - If the backend reported **another port** (e.g. 5001), point the proxy at it:
+     ```bash
+     cd frontend && BACKEND_URL=http://localhost:5001 npm run dev
+     ```
+     or, from the repo root, add a local, gitignored `frontend/.env`:
+     ```bash
+     echo 'BACKEND_URL=http://localhost:5001' > frontend/.env
+     ```
+     (This repo's local checkout already has that file for the AirPlay case; it does
+     not travel with the repository.)
+3. **Verify** the API on the backend's actual port:
+   ```bash
+   curl http://localhost:5000/api/health   # or :5001 if it fell back
+   # => {"status":"ok","dbConnected":true,"dbMode":"memory","totalArticles":32,...}
+   ```
+   Then open **http://localhost:5173**.
+
+On Linux, Windows, or any machine where port 5000 is free, **no configuration is
+needed** — both processes default to 5000. If you set a custom `PORT` in the root
+`.env`, also set `BACKEND_URL` to match, because the frontend reads only
+`frontend/.env` or shell environment variables (not the root `.env`).
+
+---
+
 ## 1. Architecture
 
 ```mermaid

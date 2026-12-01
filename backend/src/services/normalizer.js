@@ -71,7 +71,10 @@ export function normalizeCategory(input) {
  */
 export function normalizeArticle(raw, provider) {
   const id = raw.id || makeId(raw);
-  const body = String(raw.body || raw.content || raw.description || '').trim();
+  const body = String(raw.body || raw.content || raw.description || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   const title = String(raw.title || '').trim();
   const category = CATEGORIES.includes(raw.category) ? raw.category : normalizeCategory(raw.category);
 

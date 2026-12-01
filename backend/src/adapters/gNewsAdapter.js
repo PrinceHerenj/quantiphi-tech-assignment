@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { composeBody } from './textUtils.js';
 
 const CATEGORY_MAP = {
   technology: 'Tech',
@@ -39,14 +40,15 @@ export class GNewsAdapter {
           .filter((a) => a.title)
           .map((a) => ({
             title: a.title,
-            body: a.content || a.description || '',
+            body: composeBody(a.content, a.description),
             excerpt: a.description || '',
             url: a.url || '',
             imageUrl: a.image || '',
             source: a.source?.name || 'GNews',
             category: CATEGORY_MAP[category],
             publishedAt: a.publishedAt || new Date().toISOString(),
-          }));
+          }))
+          .filter((a) => a.body.length >= 80);
       })
     );
 

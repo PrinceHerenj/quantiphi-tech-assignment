@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { composeBody } from './textUtils.js';
 
 const CATEGORY_MAP = {
   technology: 'Tech',
@@ -35,14 +36,15 @@ export class NewsApiAdapter {
           .filter((a) => a.title && a.title !== '[Removed]')
           .map((a) => ({
             title: a.title,
-            body: a.content || a.description || '',
+            body: composeBody(a.content, a.description),
             excerpt: a.description || '',
             url: a.url || '',
             imageUrl: a.urlToImage || '',
             source: a.source?.name || 'NewsAPI',
             category: CATEGORY_MAP[category],
             publishedAt: a.publishedAt || new Date().toISOString(),
-          }));
+          }))
+          .filter((a) => a.body.length >= 80);
       })
     );
 
